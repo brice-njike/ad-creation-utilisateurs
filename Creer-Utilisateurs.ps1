@@ -57,9 +57,13 @@ foreach ($Personne in $Personnes) {                             # Traite chaque 
 
         Creer-OU -Nom $Departement -Parent $CheminRacine        # Crée l'OU du département si elle manque
 
-        if (-not (Get-ADGroup -Filter "Name -eq '$Groupe'")) {  # Si le groupe n'existe pas encore
+        $GroupeAD = Get-ADGroup -Filter "Name -eq '$Groupe'"    # Cherche le groupe dans tout le domaine
+        if (-not $GroupeAD) {                                   # Si le groupe n'existe pas encore
             New-ADGroup -Name $Groupe -GroupScope Global -GroupCategory Security -Path $CheminOU -ErrorAction Stop  # Crée un groupe de sécurité global
             Ecrire-Journal "Groupe créé : $Groupe"              # Note la création
+        }
+        elseif ($GroupeAD.DistinguishedName -ne "CN=$Groupe,$CheminOU") {  # Si le groupe existe, mais dans une autre OU
+            Ecrire-Journal "ATTENTION : $Groupe existe déjà ailleurs, vérifier ses accès : $($GroupeAD.DistinguishedName)"  # Avertit l'administrateur
         }
 
         if (Get-ADUser -Filter "SamAccountName -eq '$Identifiant'") {  # Si l'identifiant est déjà pris
